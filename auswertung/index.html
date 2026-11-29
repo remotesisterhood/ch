@@ -180,6 +180,9 @@ dt{color:var(--muted)} dd{margin:0;min-width:0}
 .lb-interesse[aria-pressed="true"]{background:var(--lead-or);border-color:var(--lead-or);color:var(--surface)}
 .lb-bestellt[aria-pressed="true"]{background:var(--lead-bl);border-color:var(--lead-bl);color:var(--surface)}
 .lb-interesse:hover{border-color:var(--lead-or)}.lb-bestellt:hover{border-color:var(--lead-bl)}
+.dataio{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.dataio[open]{display:flex}
+.dataio summary{cursor:pointer;color:var(--muted)}
 .offer{border:2px solid var(--lead-bl);background:var(--lead-bl-soft);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
 .offer[open]{display:flex}
 .offer summary{cursor:pointer;font-weight:700;color:var(--ink)}
@@ -543,7 +546,47 @@ function fbMessage(idx){
 const STORE_KEY="rs_testbox_auswertungen_v1";
 function loadAll(){try{const v=JSON.parse(localStorage.getItem(STORE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return null}}
 let STORE=loadAll(); const CAN_STORE=STORE!==null; if(!STORE) STORE=[];
-function saveAll(){try{localStorage.setItem(STORE_KEY,JSON.stringify(STORE));return true}catch(e){return false}}
+function saveAll(){ if(DB){ dbSync(); return true; } try{localStorage.setItem(STORE_KEY,JSON.stringify(STORE));return true}catch(e){return false}}
+/* ===== Claude-Konto als Speicher (wenn die Seite in Claude geöffnet ist) ===== */
+let DB=null, DBLAST={}, DBQ={}, SYNCMSG="", DATAIO_OPEN=false, DATAIO_MSG="";
+const dbId=k=>String(k||"x").replace(/[^A-Za-z0-9_~:@+-]/g,"_").slice(0,180);
+function dbSync(){
+  const now={};
+  STORE.forEach(e=>{ const id=dbId(e.k), j=JSON.stringify(e); now[id]=1; if(DBLAST[id]!==j){ DBLAST[id]=j; dbWrite(id,j); } });
+  Object.keys(DBLAST).forEach(id=>{ if(!now[id]){ delete DBLAST[id]; dbWrite(id,null); } });
+}
+function dbWrite(id,j){
+  const ref=DB.doc("auswertungen/"+id);
+  DBQ[id]=(DBQ[id]||Promise.resolve()).then(()=>j?ref.set(JSON.parse(j)):ref.delete())
+    .catch(err=>{ setSync(err&&err.code==="quota_exceeded"?"Speicher voll, bitte alte Auswertungen löschen.":"Speichern hat nicht geklappt. Bitte Seite neu laden."); });
+}
+function setSync(t){ SYNCMSG=t; const el=document.getElementById("syncinfo"); if(el) el.textContent=t; }
+(async()=>{
+  try{
+    if(!window.claude||typeof window.claude.use!=="function") return;
+    const db=await window.claude.use("db"); if(!db) return;
+    DB=db; setSync("Verbinde mit deinem Claude-Konto …"); renderList();
+    const timer=setTimeout(()=>setSync("Daten sind noch nicht erreichbar. Bitte Internetverbindung prüfen."),10000);
+    db.collection("auswertungen").onSnapshot(snap=>{
+      const list=snap.docs.map(d=>{ const v=d.data(); return v?JSON.parse(JSON.stringify(v)):null; }).filter(x=>x&&x.k&&x.a);
+      DBLAST={}; list.forEach(e=>{ DBLAST[dbId(e.k)]=JSON.stringify(e); });
+      STORE=list.sort((x,y)=>y.t-x.t);
+      if(!snap.metadata.fromCache){ clearTimeout(timer); setSync("In deinem Claude-Konto gespeichert, auf allen Geräten verfügbar."); }
+      renderList();
+      if(ACTIVE&&!document.querySelector(".sheet")) { const e=STORE.find(x=>x.k===ACTIVE); if(e) showEntry(e.k); }
+    },err=>{ clearTimeout(timer); setSync("Verbindung zum Claude-Konto unterbrochen. Bitte Seite neu laden."); });
+    db.doc("einstellungen/preise").get().then(d=>{ if(d.exists){ const v=d.data()||{}; PRICES=Object.assign({},PRICES,JSON.parse(JSON.stringify(v.preise||{}))); document.querySelectorAll(".offer").forEach(b=>{ b.querySelectorAll(".off-price").forEach(i=>{ if(!i.value&&PRICES[pkey(i.dataset.n)]) i.value=PRICES[pkey(i.dataset.n)]; }); offerUpdate(b); }); } }).catch(()=>{});
+  }catch(e){}
+})();
+function exportData(){ return JSON.stringify({app:"rs-testbox",v:1,exported:new Date().toISOString(),entries:STORE,preise:PRICES}); }
+function importData(txt){
+  let o; try{ o=JSON.parse(txt); }catch(e){ return "Das sind keine gültigen Daten. Bitte den ganzen kopierten Text einfügen."; }
+  const list=Array.isArray(o)?o:(o&&Array.isArray(o.entries)?o.entries:null); if(!list) return "Keine Auswertungen in den Daten gefunden.";
+  let n=0; list.forEach(e=>{ if(!e||!e.k||!e.a) return; const cur=STORE.find(x=>x.k===e.k); if(!cur){ STORE.push(e); n++; } else if((e.t||0)>(cur.t||0)){ Object.assign(cur,e); n++; } });
+  if(o&&o.preise&&typeof o.preise==="object"){ PRICES=Object.assign({},o.preise,PRICES); savePrices(); }
+  STORE.sort((x,y)=>y.t-x.t); saveAll(); renderList();
+  return `${n} Auswertung${n===1?"":"en"} übernommen.`;
+}
 function keyOf(a){const d=String(a.c||"").replace(/\D/g,"");const b=a.v===2&&a.q1&&a.q1[0]?"-"+a.q1[0]:"";return (d?"t"+d.slice(-9):"n"+String(a.n||"").toLowerCase().replace(/\s+/g,""))+b}
 function entryFor(a){return a&&!a.demo?STORE.find(x=>x.k===keyOf(a)):undefined}
 function upsert(a){const k=keyOf(a);let e=STORE.find(x=>x.k===k);
@@ -588,6 +631,7 @@ function addrNote(ok,miss,what){
 }
 function renderList(){
   const el=document.getElementById("saved");
+  const di0=document.getElementById("dataIn"), dv0=di0?di0.value:"", dx0=document.querySelector(".dataio"); if(dx0) DATAIO_OPEN=dx0.open;
   const list=visibleList(); const nDone=STORE.filter(isDone).length, nOpen=STORE.length-nDone;
   el.innerHTML=`<h2>Gespeichert (${STORE.length})</h2>
     ${STORE.length?`<div class="tabs" role="group" aria-label="Liste filtern">${[["offen",`Offen ${nOpen}`],["fertig",`Fertig ${nDone}`],["alle",`Alle ${STORE.length}`]].map(([v,l])=>`<button type="button" class="tab" data-status="${v}" aria-pressed="${STATUS===v}">${l}</button>`).join("")}</div>`:""}
@@ -603,7 +647,15 @@ function renderList(){
       <button type="button" class="ghost" id="addrCsv">Als Excel-Liste (CSV)</button>
       <button type="button" class="ghost" id="addrClear">Auswahl aufheben</button>
       <span class="hint" id="addrMsg"></span></div>`:STORE.length?`<p class="hint">Häkchen setzen, um Adressen für die Post-Etiketten zu kopieren.</p>`:""}
-    <p class="hint">Gespeichert nur in diesem Browser auf diesem Gerät.</p>`;
+    <p class="hint" id="syncinfo">${DB?esc(SYNCMSG):"Gespeichert nur in diesem Browser auf diesem Gerät."}</p>
+    <details class="dataio" ${DATAIO_OPEN?"open":""}><summary class="small">Daten übertragen</summary>
+      <p class="hint">${DB?"Hier fügst du die Daten ein, die du auf remotesisterhood.ch/auswertung kopiert hast.":"Kopiere hier alle Auswertungen, um sie in deine Auswertung in Claude zu übernehmen."}</p>
+      <button type="button" class="ghost" id="dataCopy">Alle Daten kopieren</button>
+      <textarea id="dataIn" class="saved-search" rows="3" placeholder="Kopierte Daten hier einfügen" aria-label="Kopierte Daten einfügen"></textarea>
+      <button type="button" class="ghost" id="dataImport">Daten übernehmen</button>
+      <span class="hint" id="dataMsg" role="status">${esc(DATAIO_MSG)}</span>
+    </details>`;
+  if(dv0){ const di1=document.getElementById("dataIn"); if(di1) di1.value=dv0; }
   const se=document.getElementById("savedSearch"); if(se){ se.oninput=()=>{FILTER=se.value.trim().toLowerCase(); const pos=se.selectionStart; renderList(); const n=document.getElementById("savedSearch"); n.focus(); n.setSelectionRange(pos,pos);}; }
 }
 function showEntry(k){
@@ -717,7 +769,9 @@ function lastLogType(e){ return e.log&&e.log.length?e.log[0].type:""; }
 /* ===== Testerinnen-Angebot nach dem Feedback ===== */
 const PRICE_KEY="rs_testbox_preise_v1";
 let PRICES={}; try{ PRICES=JSON.parse(localStorage.getItem(PRICE_KEY)||"{}")||{}; }catch(e){ PRICES={}; }
-function savePrices(){ try{ localStorage.setItem(PRICE_KEY,JSON.stringify(PRICES)); }catch(e){} }
+let priceTimer, priceQ=Promise.resolve();
+function savePrices(){ try{ localStorage.setItem(PRICE_KEY,JSON.stringify(PRICES)); }catch(e){}
+  if(DB){ clearTimeout(priceTimer); priceTimer=setTimeout(()=>{ const body={preise:JSON.parse(JSON.stringify(PRICES))}; priceQ=priceQ.then(()=>DB.doc("einstellungen/preise").set(body)).catch(()=>{}); },700); } }
 const pkey=n=>String(n||"").trim().toLowerCase();
 const r05=x=>Math.round(x*20)/20;
 const chf=x=>"CHF "+x.toFixed(2);
@@ -954,6 +1008,10 @@ document.getElementById("saved").addEventListener("click",async e=>{
   const msgEl=()=>document.getElementById("addrMsg");
   const tb=e.target.closest(".tab"); if(tb){ STATUS=tb.dataset.status; try{localStorage.setItem("rs_testbox_ansicht",STATUS)}catch(err){} renderList(); return; }
   const tk=e.target.closest(".tick"); if(tk){ const en=STORE.find(x=>x.k===tk.dataset.k); if(en) setDone(en.k,!en.done); return; }
+  if(e.target.closest("#dataCopy")){ const t=exportData(), m=document.getElementById("dataMsg");
+    try{ await navigator.clipboard.writeText(t); m.textContent=`${STORE.length} Auswertungen kopiert. Jetzt in Claude bei «Daten übertragen» einfügen.`; }
+    catch(err){ const ta=document.getElementById("dataIn"); ta.value=t; ta.select(); m.textContent="Daten sind markiert. Mit Strg+C oder Cmd+C kopieren."; } return; }
+  if(e.target.closest("#dataImport")){ DATAIO_OPEN=true; DATAIO_MSG=""; const r=importData(document.getElementById("dataIn").value); DATAIO_MSG=r; renderList(); return; }
   if(e.target.closest("#addrClear")){ PICKED.clear(); renderList(); return; }
   if(e.target.closest("#addrCopy")){
     const {text,ok,miss}=addrText();
@@ -963,9 +1021,12 @@ document.getElementById("saved").addEventListener("click",async e=>{
   }
   if(e.target.closest("#addrCsv")){
     const {csv,ok,miss}=addrCsv();
+    const fname=`Testbox-Adressen_${new Date().toISOString().slice(0,10)}.csv`;
+    try{ const dlc=window.claude&&typeof window.claude.use==="function"?await window.claude.use("downloads"):null;
+      if(dlc){ await dlc.save({filename:fname,data:csv}); msgEl().textContent=addrNote(ok,miss,"als Liste gespeichert"); return; } }catch(err){ msgEl().textContent="Speichern abgebrochen."; return; }
     try{
       const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-      const dl=document.createElement("a"); dl.href=url; dl.download=`Testbox-Adressen_${new Date().toISOString().slice(0,10)}.csv`; document.body.appendChild(dl); dl.click(); dl.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000);
+      const dl=document.createElement("a"); dl.href=url; dl.download=fname; document.body.appendChild(dl); dl.click(); dl.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000);
       msgEl().textContent=addrNote(ok,miss,"als Liste gespeichert");
     }catch(err){ msgEl().textContent="Download geht hier nicht. Bitte auf remotesisterhood.ch/auswertung öffnen."; }
     return;
