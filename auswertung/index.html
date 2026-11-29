@@ -964,12 +964,27 @@ async function copyNotion(idx){
   }
 }
 function syncNotes(){ document.querySelectorAll(".fb").forEach(b=>{ const t=b.querySelector(".note-in"), pr=b.querySelector(".note-print"); pr.textContent=t.value.trim()||"Notizen:"; const w=b.querySelector(".noteswrap"); if(w) w.classList.toggle("has-note",!!t.value.trim()); }); }
+/* In Claude ist Drucken gesperrt: Packliste als Datei speichern, die sich beim Öffnen druckt */
+async function printViaFile(idx){
+  const st=document.getElementById("status");
+  try{
+    const dlc=await window.claude.use("downloads"); if(!dlc){ st.textContent="Drucken geht hier nicht. Bitte «Für Notion kopieren» nutzen."; return; }
+    const css=[...document.querySelectorAll("style")].map(x=>x.textContent).join("\n");
+    const sheets=idx!==undefined?[document.getElementById("fb-"+idx).closest(".sheet")]:[...document.querySelectorAll(".sheet")];
+    const body=sheets.map(sh=>{ const c=sh.cloneNode(true); c.querySelectorAll(".noprint,button,.row").forEach(n=>n.remove()); c.querySelectorAll(".noteswrap textarea").forEach(t=>t.remove()); c.querySelectorAll("textarea").forEach(t=>{ const d=document.createElement("div"); d.textContent=t.value; t.replaceWith(d); }); return c.outerHTML; }).join("");
+    const name=(sheets.length===1?(sheets[0].querySelector("h2")||{}).textContent:"Testboxen")||"Packliste";
+    const html=`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Packliste ${name.replace(/[<>&]/g,"")}</title><style>${css}</style></head><body class="print-file">${body}<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
+    await dlc.save({filename:`Packliste_${name.replace(/[^\wäöüÄÖÜ-]+/g,"_").slice(0,40)}.html`,data:html});
+    st.textContent="Packliste gespeichert. Öffne die Datei, dann startet der Druck.";
+  }catch(e){ st.textContent="Speichern abgebrochen."; }
+}
 function doPrint(idx){
   syncNotes();
   document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("print-target"));
   if(idx!==undefined){ document.getElementById("fb-"+idx).closest(".sheet").classList.add("print-target"); document.body.classList.add("print-one"); }
   const closed=[...document.querySelectorAll("details:not([open])")]; closed.forEach(d=>d.open=true);
-  try{ window.print(); }catch(e){}
+  if(DB){ printViaFile(idx); }
+  else { try{ window.print(); }catch(e){} }
   setTimeout(()=>closed.forEach(d=>d.open=false),500);
   setTimeout(()=>document.body.classList.remove("print-one"),500);
 }
