@@ -555,10 +555,23 @@ function dbSync(){
   STORE.forEach(e=>{ const id=dbId(e.k), j=JSON.stringify(e); now[id]=1; if(DBLAST[id]!==j){ DBLAST[id]=j; dbWrite(id,j); } });
   Object.keys(DBLAST).forEach(id=>{ if(!now[id]){ delete DBLAST[id]; dbWrite(id,null); } });
 }
+/* Schreibt nacheinander (nie viele gleichzeitig) und versucht es bei kurzen Störungen erneut */
+let WQ=Promise.resolve(), WPEND=new Set(), WTOTAL=0, WDONE=0, WFAIL=0;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function dbWrite(id,j){
-  const ref=DB.doc("auswertungen/"+id);
-  DBQ[id]=(DBQ[id]||Promise.resolve()).then(()=>j?ref.set(JSON.parse(j)):ref.delete())
-    .catch(err=>{ setSync(err&&err.code==="quota_exceeded"?"Speicher voll, bitte alte Auswertungen löschen.":"Speichern hat nicht geklappt. Bitte Seite neu laden."); });
+  WPEND.add(id); WTOTAL++;
+  WQ=WQ.then(async()=>{
+    const ref=DB.doc("auswertungen/"+id);
+    for(let i=0;i<5;i++){
+      try{ if(j) await ref.set(JSON.parse(j)); else await ref.delete(); WDONE++; break; }
+      catch(err){ const c=err&&err.code;
+        if((c==="unavailable"||c==="resource_exhausted")&&i<4){ await sleep(400*(i+1)+Math.random()*300); continue; }
+        WFAIL++; setSync(c==="quota_exceeded"?"Speicher voll, bitte alte Auswertungen löschen.":`Speichern hat nicht geklappt (${c||"unbekannt"}). Bitte Seite neu laden und nochmals versuchen.`); break; }
+    }
+    WPEND.delete(id);
+    if(!WPEND.size){ if(!WFAIL) setSync(`In deinem Claude-Konto gespeichert, auf allen Geräten verfügbar.`); WTOTAL=WDONE=0; WFAIL=0; }
+    else if(WTOTAL>3) setSync(`Speichere … ${WDONE} von ${WTOTAL}`);
+  });
 }
 function setSync(t){ SYNCMSG=t; const el=document.getElementById("syncinfo"); if(el) el.textContent=t; }
 (async()=>{
@@ -569,9 +582,12 @@ function setSync(t){ SYNCMSG=t; const el=document.getElementById("syncinfo"); if
     const timer=setTimeout(()=>setSync("Daten sind noch nicht erreichbar. Bitte Internetverbindung prüfen."),10000);
     db.collection("auswertungen").onSnapshot(snap=>{
       const list=snap.docs.map(d=>{ const v=d.data(); return v?JSON.parse(JSON.stringify(v)):null; }).filter(x=>x&&x.k&&x.a);
-      DBLAST={}; list.forEach(e=>{ DBLAST[dbId(e.k)]=JSON.stringify(e); });
-      STORE=list.sort((x,y)=>y.t-x.t);
-      if(!snap.metadata.fromCache){ clearTimeout(timer); setSync("In deinem Claude-Konto gespeichert, auf allen Geräten verfügbar."); }
+      const pend=STORE.filter(e=>WPEND.has(dbId(e.k)));
+      const merged=list.filter(e=>!WPEND.has(dbId(e.k))).concat(pend);
+      merged.forEach(e=>{ if(!WPEND.has(dbId(e.k))) DBLAST[dbId(e.k)]=JSON.stringify(e); });
+      Object.keys(DBLAST).forEach(id=>{ if(!merged.some(e=>dbId(e.k)===id)&&!WPEND.has(id)) delete DBLAST[id]; });
+      STORE=merged.sort((x,y)=>y.t-x.t);
+      if(!snap.metadata.fromCache){ clearTimeout(timer); if(!WPEND.size&&!WFAIL) setSync("In deinem Claude-Konto gespeichert, auf allen Geräten verfügbar."); }
       renderList();
       if(ACTIVE&&!document.querySelector(".sheet")) { const e=STORE.find(x=>x.k===ACTIVE); if(e) showEntry(e.k); }
     },err=>{ clearTimeout(timer); setSync("Verbindung zum Claude-Konto unterbrochen. Bitte Seite neu laden."); });
