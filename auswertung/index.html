@@ -183,6 +183,9 @@ dt{color:var(--muted)} dd{margin:0;min-width:0}
 .dataio{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
 .dataio[open]{display:flex}
 .dataio summary{cursor:pointer;color:var(--muted)}
+.filebtn{display:inline-flex;justify-content:center;align-items:center;cursor:pointer;border:1px solid var(--aloe);color:var(--aloe);border-radius:99px;padding:9px 14px;font-weight:700;font-size:.88rem}
+.visually-hidden{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+#dataFile:focus-visible+*,.filebtn:focus-within{outline:2px solid var(--gold)}
 .offer{border:2px solid var(--lead-bl);background:var(--lead-bl-soft);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
 .offer[open]{display:flex}
 .offer summary{cursor:pointer;font-weight:700;color:var(--ink)}
@@ -665,10 +668,15 @@ function renderList(){
       <span class="hint" id="addrMsg"></span></div>`:STORE.length?`<p class="hint">Häkchen setzen, um Adressen für die Post-Etiketten zu kopieren.</p>`:""}
     <p class="hint" id="syncinfo">${DB?esc(SYNCMSG):"Gespeichert nur in diesem Browser auf diesem Gerät."}</p>
     <details class="dataio" ${DATAIO_OPEN?"open":""}><summary class="small">Daten übertragen</summary>
-      <p class="hint">${DB?"Hier fügst du die Daten ein, die du auf remotesisterhood.ch/auswertung kopiert hast.":"Kopiere hier alle Auswertungen, um sie in deine Auswertung in Claude zu übernehmen."}</p>
-      <button type="button" class="ghost" id="dataCopy">Alle Daten kopieren</button>
+      ${DB?`<p class="hint"><strong>Schritt 2 von 2:</strong> Wähle die Datei «Testbox-Daten…json», die du auf remotesisterhood.ch/auswertung gespeichert hast.</p>
+      <label class="ghost filebtn" for="dataFile">Datei auswählen</label><input type="file" id="dataFile" accept=".json,application/json,text/plain" class="visually-hidden">
+      <p class="hint">Oder kopierten Text einfügen:</p>
       <textarea id="dataIn" class="saved-search" rows="3" placeholder="Kopierte Daten hier einfügen" aria-label="Kopierte Daten einfügen"></textarea>
-      <button type="button" class="ghost" id="dataImport">Daten übernehmen</button>
+      <button type="button" class="ghost" id="dataImport">Daten übernehmen</button>`
+      :`<p class="hint"><strong>Schritt 1 von 2:</strong> Speichere alle Auswertungen als Datei. Öffne danach deine Testbox-Auswertung in Claude und wähle dort unter «Daten übertragen» diese Datei aus.</p>
+      <button type="button" class="primary" id="dataSave">Daten als Datei speichern</button>
+      <button type="button" class="ghost" id="dataCopy">Oder: als Text kopieren</button>
+      <textarea id="dataIn" class="saved-search" rows="3" readonly aria-label="Kopierte Daten" hidden></textarea>`}
       <span class="hint" id="dataMsg" role="status">${esc(DATAIO_MSG)}</span>
     </details>`;
   if(dv0){ const di1=document.getElementById("dataIn"); if(di1) di1.value=dv0; }
@@ -1032,6 +1040,7 @@ document.getElementById("out").addEventListener("focusout",e=>{ if(e.target.clas
 let noteTimer; document.getElementById("out").addEventListener("input",e=>{ if(e.target.classList.contains("cust-in")) fbMessage(+e.target.dataset.idx); if(e.target.classList.contains("note-in")) e.target.closest(".noteswrap").classList.toggle("has-note",!!e.target.value.trim()); if(e.target.classList.contains("note-in")||e.target.classList.contains("cust-in")){ clearTimeout(noteTimer); const i=+e.target.dataset.idx; noteTimer=setTimeout(()=>persist(i),400); } });
 document.getElementById("saved").addEventListener("change",e=>{
   const t=e.target;
+  if(t.id==="dataFile"&&t.files&&t.files[0]){ const fr=new FileReader(); fr.onload=()=>{ DATAIO_OPEN=true; DATAIO_MSG=importData(String(fr.result||"")); renderList(); }; fr.onerror=()=>{ DATAIO_OPEN=true; DATAIO_MSG="Die Datei konnte nicht gelesen werden."; renderList(); }; fr.readAsText(t.files[0]); return; }
   if(t.classList.contains("pick")){ t.checked?PICKED.add(t.dataset.k):PICKED.delete(t.dataset.k); renderList(); }
   else if(t.id==="pickall"){ const list=visibleList(); list.forEach(x=>t.checked?PICKED.add(x.k):PICKED.delete(x.k)); renderList(); }
 });
@@ -1040,8 +1049,13 @@ document.getElementById("saved").addEventListener("click",async e=>{
   const tb=e.target.closest(".tab"); if(tb){ STATUS=tb.dataset.status; try{localStorage.setItem("rs_testbox_ansicht",STATUS)}catch(err){} renderList(); return; }
   const tk=e.target.closest(".tick"); if(tk){ const en=STORE.find(x=>x.k===tk.dataset.k); if(en) setDone(en.k,!en.done); return; }
   if(e.target.closest("#dataCopy")){ const t=exportData(), m=document.getElementById("dataMsg");
-    try{ await navigator.clipboard.writeText(t); m.textContent=`${STORE.length} Auswertungen kopiert. Jetzt in Claude bei «Daten übertragen» einfügen.`; }
-    catch(err){ const ta=document.getElementById("dataIn"); ta.value=t; ta.select(); m.textContent="Daten sind markiert. Mit Strg+C oder Cmd+C kopieren."; } return; }
+    const ta=document.getElementById("dataIn"); ta.hidden=false; ta.value=t;
+    try{ await navigator.clipboard.writeText(t); m.textContent=`${STORE.length} Auswertungen sind in der Zwischenablage (der Text oben). Jetzt in Claude bei «Daten übertragen» ins Feld einfügen: Strg+V oder Cmd+V.`; }
+    catch(err){ ta.select(); m.textContent="Der Text ist markiert. Mit Strg+C oder Cmd+C kopieren, dann in Claude einfügen."; } return; }
+  if(e.target.closest("#dataSave")){ const m=document.getElementById("dataMsg");
+    try{ const url=URL.createObjectURL(new Blob([exportData()],{type:"application/json"})); const a=document.createElement("a"); a.href=url; a.download=`Testbox-Daten_${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),3000);
+      m.textContent=`Datei mit ${STORE.length} Auswertungen gespeichert (meist im Ordner «Downloads»). Jetzt in Claude unter «Daten übertragen» auswählen.`; }
+    catch(err){ m.textContent="Speichern ging nicht. Bitte «als Text kopieren» nutzen."; } return; }
   if(e.target.closest("#dataImport")){ DATAIO_OPEN=true; DATAIO_MSG=""; const r=importData(document.getElementById("dataIn").value); DATAIO_MSG=r; renderList(); return; }
   if(e.target.closest("#addrClear")){ PICKED.clear(); renderList(); return; }
   if(e.target.closest("#addrCopy")){
