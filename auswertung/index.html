@@ -175,6 +175,9 @@ dt{color:var(--muted)} dd{margin:0;min-width:0}
 .legend{margin:0;font-size:.75rem;color:var(--muted);display:flex;align-items:center;gap:5px}
 .ldot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-left:6px}
 .ldot-interesse{background:var(--lead-or)}.ldot-bestellt{background:var(--lead-bl)}
+.paidbox{display:flex;align-items:center;gap:10px;padding:8px 12px;border:2px dashed var(--lead-or);border-radius:10px;cursor:pointer;align-self:flex-start;background:var(--surface)}
+.paidbox input{accent-color:var(--aloe);width:20px;height:20px;flex:none}
+.paidbox.is-paid{border:2px solid var(--aloe);background:var(--aloe-soft)}
 .leadbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .leadbtn{border:2px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;font-size:.88rem;padding:8px 14px;border-radius:99px}
 .lb-interesse[aria-pressed="true"]{background:var(--lead-or);border-color:var(--lead-or);color:var(--surface)}
@@ -618,6 +621,10 @@ const isDone=e=>!!e.done;
 /* Kaufstatus: interesse (orange) oder bestellt (blau) */
 const LEAD={interesse:"Interesse",bestellt:"Bestellt"};
 function setLead(k,val){ const e=STORE.find(x=>x.k===k); if(!e) return; e.lead=e.lead===val?"":val; saveAll(); renderList(); syncLeadBtns(); }
+function setPaid(k,val){ const e=STORE.find(x=>x.k===k); if(!e) return; e.paid=val; e.paidAt=val?Date.now():null; if(e.offer){ e.offer.porto=val; } saveAll(); renderList();
+  document.querySelectorAll(`.paidbox[data-k="${CSS.escape(k)}"] .paidtxt`).forEach(t=>t.textContent=val?`bezahlt am ${new Date().toLocaleDateString("de-CH")}`:"noch offen");
+  document.querySelectorAll(`.paidbox[data-k="${CSS.escape(k)}"]`).forEach(b=>b.classList.toggle("is-paid",val));
+  document.querySelectorAll(`.offer[data-k="${CSS.escape(k)}"]`).forEach(b=>{ const c=b.querySelector(".off-porto"); if(c){ c.checked=val; offerUpdate(b); } }); }
 function syncLeadBtns(){ document.querySelectorAll(".leadbar").forEach(b=>{ const e=STORE.find(x=>x.k===b.dataset.k); const v=e&&e.lead||""; b.querySelectorAll(".leadbtn").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.lead===v))); }); }
 function nameLines(n){ const p=String(n||"Ohne Namen").trim().split(/\s+/); let nach=p.length>1?p.pop():""; while(p.length>1&&/^(von|van|de|di|da|del|der|den|zu|du|la|le)$/i.test(p[p.length-1])) nach=p.pop()+" "+nach; return esc(p.join(" "))+(nach?"<br>"+esc(nach):""); }
 function visibleList(){ return STORE.filter(e=>(!FILTER||String(e.a.n||"").toLowerCase().includes(FILTER)) && (STATUS==="alle"||(STATUS==="fertig")===isDone(e))); }
@@ -659,7 +666,7 @@ function renderList(){
     ${!CAN_STORE?`<p class="hint">Speichern ist in diesem Browser nicht möglich, z. B. im privaten Modus.</p>`:
       STORE.length?`<label class="pickall" for="pickall"><input type="checkbox" id="pickall" ${list.length&&list.every(e=>PICKED.has(e.k))?"checked":""}> Alle auswählen</label>
       ${list.length?"":`<p class="hint">${STATUS==="offen"?"Keine offenen Testerinnen. Alles erledigt!":STATUS==="fertig"?"Noch keine abgeschlossen. Hake eine Testerin mit ✓ ab, wenn alles erledigt ist.":"Keine Treffer."}</p>`}
-      <ul>${list.map(e=>`<li class="${isDone(e)?"is-done":""} ${e.lead?"lead-"+e.lead:""}"><input type="checkbox" class="pick" data-k="${esc(e.k)}" id="pick-${esc(e.k)}" aria-label="${esc(e.a.n||"Ohne Namen")} für Adressen auswählen" ${PICKED.has(e.k)?"checked":""}><button type="button" class="open ${ACTIVE===e.k?"active":""}" data-k="${esc(e.k)}"><b>${nameLines(e.a.n)}</b>${e.lead?`<em class="leadtag">${LEAD[e.lead]}</em>`:""}<span>${e.a.v===2&&e.a.q1&&BOXNAME[e.a.q1[0]]?esc(BOXNAME[e.a.q1[0]])+" · ":""}${isDone(e)&&e.doneAt?"fertig "+new Date(e.doneAt).toLocaleDateString("de-CH"):new Date(e.t).toLocaleDateString("de-CH")}${e.sel?` · ${e.sel.length+(e.custom||[]).filter(Boolean).length} Produkte`:""}${e.fb?` · Feedback ${e.fb.overall||"–"}/5`:""}${lastLogType(e)==="absage"?" · abgesagt":""}</span></button><button type="button" class="tick ${isDone(e)?"on":""}" data-k="${esc(e.k)}" aria-label="${isDone(e)?"Wieder öffnen":"Als abgeschlossen markieren"}" title="${isDone(e)?"Wieder öffnen":"Abgeschlossen"}">✓</button><button type="button" class="del ${DEL_PENDING===e.k?"confirm":""}" data-k="${esc(e.k)}" aria-label="Auswertung löschen">${DEL_PENDING===e.k?"Wirklich?":"✕"}</button></li>`).join("")}</ul>`
+      <ul>${list.map(e=>`<li class="${isDone(e)?"is-done":""} ${e.lead?"lead-"+e.lead:""}"><input type="checkbox" class="pick" data-k="${esc(e.k)}" id="pick-${esc(e.k)}" aria-label="${esc(e.a.n||"Ohne Namen")} für Adressen auswählen" ${PICKED.has(e.k)?"checked":""}><button type="button" class="open ${ACTIVE===e.k?"active":""}" data-k="${esc(e.k)}"><b>${nameLines(e.a.n)}</b>${e.lead?`<em class="leadtag">${LEAD[e.lead]}</em>`:""}<span>${e.a.v===2&&e.a.q1&&BOXNAME[e.a.q1[0]]?esc(BOXNAME[e.a.q1[0]])+" · ":""}${isDone(e)&&e.doneAt?"fertig "+new Date(e.doneAt).toLocaleDateString("de-CH"):new Date(e.t).toLocaleDateString("de-CH")}${e.sel?` · ${e.sel.length+(e.custom||[]).filter(Boolean).length} Produkte`:""}${e.fb?` · Feedback ${e.fb.overall||"–"}/5`:""}${lastLogType(e)==="absage"?" · abgesagt":""}${e.paid?" · Porto ✓":(e.sel&&!isDone(e)?" · Porto offen":"")}</span></button><button type="button" class="tick ${isDone(e)?"on":""}" data-k="${esc(e.k)}" aria-label="${isDone(e)?"Wieder öffnen":"Als abgeschlossen markieren"}" title="${isDone(e)?"Wieder öffnen":"Abgeschlossen"}">✓</button><button type="button" class="del ${DEL_PENDING===e.k?"confirm":""}" data-k="${esc(e.k)}" aria-label="Auswertung löschen">${DEL_PENDING===e.k?"Wirklich?":"✕"}</button></li>`).join("")}</ul>`
       :`<p class="hint">Noch nichts gespeichert. Jede Auswertung landet automatisch hier.</p>`}
     ${PICKED.size?`<div class="addrbar"><b>${PICKED.size} ausgewählt</b>
       <button type="button" class="primary" id="addrCopy">Adressen kopieren</button>
@@ -707,7 +714,8 @@ function sheet(a,idx){
     <div class="addr">${a.addr?`<span class="small">Lieferadresse</span><strong>${esc(a.n||"")}</strong><span>${esc(a.addr).replace(/,\s*/,"<br>")}</span>`:`<span class="small">Keine Adresse übermittelt. Bitte per WhatsApp nachfragen.</span>`}</div>
     ${a.wish?`<div class="wish"><span class="small">Ihre Wünsche / ihr Kommentar</span><p>${esc(a.wish)}</p></div>`:""}
     <div class="chips">${focus}${warn}${ENT&&ENT.fb?`<span class="chip">Feedback ${ENT.fb.overall||"–"}/5</span>`:""}</div>
-    ${ENT?`<div class="leadbar noprint" data-k="${esc(ENT.k)}" role="group" aria-label="Kaufstatus"><span class="small">Status:</span><button type="button" class="leadbtn lb-interesse" data-lead="interesse" aria-pressed="${ENT.lead==="interesse"}">Hat Interesse</button><button type="button" class="leadbtn lb-bestellt" data-lead="bestellt" aria-pressed="${ENT.lead==="bestellt"}">Bestellt / möchte bestellen</button></div>`:""}
+    ${ENT?`<div class="leadbar noprint" data-k="${esc(ENT.k)}" role="group" aria-label="Kaufstatus"><span class="small">Status:</span><button type="button" class="leadbtn lb-interesse" data-lead="interesse" aria-pressed="${ENT.lead==="interesse"}">Hat Interesse</button><button type="button" class="leadbtn lb-bestellt" data-lead="bestellt" aria-pressed="${ENT.lead==="bestellt"}">Bestellt / möchte bestellen</button></div>
+    <label class="paidbox noprint ${ENT.paid?"is-paid":""}" data-k="${esc(ENT.k)}" for="paid-${esc(ENT.k)}"><input type="checkbox" class="paid-in" id="paid-${esc(ENT.k)}" ${ENT.paid?"checked":""}><span><strong>Testbox-Porto CHF 7.– bezahlt</strong> <span class="small paidtxt">${ENT.paid?(ENT.paidAt?"bezahlt am "+new Date(ENT.paidAt).toLocaleDateString("de-CH"):"bezahlt"):"noch offen"}</span></span></label>`:""}
     ${ENT&&ENT.fb?feedbackHtml(ENT.fb):""}
     ${offerHtml(ENT)}
     ${ENT?`<details class="fbpaste noprint" data-k="${esc(ENT.k)}" ${ENT.fb?"":"open"}><summary>${ENT.fb?"Neues Feedback einfügen (ersetzt das bisherige)":`Feedback von ${esc(firstName(a)||"ihr")} hier einfügen`}</summary>
@@ -820,7 +828,7 @@ function offerHtml(e){
     </div>
     <div class="offopts">
       <label>Vorteil <input class="off-pct" inputmode="numeric" value="${esc(o.pct??20)}" aria-label="Rabatt in Prozent"> %</label>
-      <label><input type="checkbox" class="off-porto" ${o.v===2&&o.porto?"checked":""}> Testbox-Porto CHF 7.– anrechnen (nur wenn bezahlt)</label>
+      <label><input type="checkbox" class="off-porto" ${(o.v===2?o.porto:e.paid)?"checked":""}> Testbox-Porto CHF 7.– anrechnen (nur wenn bezahlt)</label>
       <label><input type="checkbox" class="off-shipfree" ${o.v===2&&o.shipFree===false?"":"checked"}> Versand der Bestellung schenken</label>
       <label>Versand CHF <input class="off-ship" inputmode="decimal" value="${esc(o.ship??"")}" placeholder="0" aria-label="Versandkosten in CHF"></label>
     </div>
@@ -1019,7 +1027,7 @@ document.getElementById("out").addEventListener("change",e=>{ if(e.target.classL
 document.getElementById("out").addEventListener("input",ev=>{ const b=ev.target.closest(".offer"); if(!b) return;
   if(ev.target.classList.contains("off-price")){ PRICES[pkey(ev.target.dataset.n)]=ev.target.value.trim(); savePrices(); }
   offerUpdate(b); });
-document.getElementById("out").addEventListener("change",ev=>{ const b=ev.target.closest(".offer"); if(b) offerUpdate(b); });
+document.getElementById("out").addEventListener("change",ev=>{ if(ev.target.classList.contains("paid-in")){ setPaid(ev.target.closest(".paidbox").dataset.k,ev.target.checked); return; } const b=ev.target.closest(".offer"); if(b) offerUpdate(b); });
 document.getElementById("out").addEventListener("click",ev=>{
   const ow=ev.target.closest(".offwa"); if(ow&&ow.classList.contains("disabled")){ ev.preventDefault(); return; }
   const oc=ev.target.closest(".offcopy"); if(oc){ const b=oc.closest(".offer"), t=b.querySelector(".offmsg").textContent, k=b.querySelector(".offok");
