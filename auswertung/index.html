@@ -175,6 +175,8 @@ dt{color:var(--muted)} dd{margin:0;min-width:0}
 .legend{margin:0;font-size:.75rem;color:var(--muted);display:flex;align-items:center;gap:5px}
 .ldot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-left:6px}
 .ldot-interesse{background:var(--lead-or)}.ldot-bestellt{background:var(--lead-bl)}
+.chip-bw-ak,.chip-bw-of{background:var(--aloe-soft);color:var(--aloe)}
+.chip-bw-pr{background:var(--lead-or-soft);color:var(--lead-or)}
 .paidbox{display:flex;align-items:center;gap:10px;padding:8px 12px;border:2px dashed var(--lead-or);border-radius:10px;cursor:pointer;align-self:flex-start;background:var(--surface)}
 .paidbox input{accent-color:var(--aloe);width:20px;height:20px;flex:none}
 .paidbox.is-paid{border:2px solid var(--aloe);background:var(--aloe-soft)}
@@ -288,6 +290,10 @@ dt{color:var(--muted)} dd{margin:0;min-width:0}
 const Q = [
  {id:"q1",short:"Testbox",block:"S",type:"single",title:"Welche Testbox möchtest du testen?",hint:"Du testest zuerst eine Box. Ob du danach auch die andere testen möchtest, kannst du mir am Ende deiner Testphase sagen.",
   opts:[["H","Haarbox: Pflege für Haare und Kopfhaut"],["K","Gesicht- und Hautbox: Pflege für Gesicht und Körper"]]},
+
+ {id:"bw",short:"Offenheit",block:"S",type:"single",title:"Wie offen bist du für eine neue Pflege-Routine?",
+  hint:"Kurz zum Hintergrund: Die Produkte in deiner Testbox kaufe ich selbst und schenke sie dir von Herzen. Darum verschenke ich die Boxen an Frauen, die wirklich auf der Suche nach einer neuen Routine sind und gerne bei mir bestellen möchten, wenn die Produkte sie überzeugen. Danke dir für deine ehrliche Antwort! 💚",
+  opts:[["ak","Ich suche gerade aktiv nach neuen Produkten oder einer neuen Routine"],["of","Ich bin offen und stelle gerne um, wenn mich die Produkte überzeugen"],["pr","Ich möchte vor allem einmal ausprobieren"]]},
 
  /* --- Haarbox --- */
  {id:"hl",short:"Haarlänge",block:"H",type:"single",title:"Wie lang sind deine Haare?",
@@ -485,6 +491,7 @@ function evaluate(a){
   if(preg) flags.push("Schwanger oder stillend. ARGI+, Fiber Fusion und Lite Ultra Shake nur nach ärztlicher Rücksprache. Bei neuen Pflegeprodukten, besonders mit Duft- oder Kühlstoffen, im Zweifel Rücksprache mit Ärztin oder Hebamme empfehlen.");
   if(has(a,"q8","bi")) flags.push("Allergie gegen Bienenprodukte. Aloe First, Propolis Creme, Aloe Lips und Bright Zahngel sind ausgeschlossen. Bei allen anderen Produkten vor dem Packen die Inhaltsstoffe auf Propolis, Honig oder Bienenwachs prüfen.");
   if(meds) flags.push("Nimmt regelmässig Medikamente. ARGI+, Fiber Fusion und Lite Ultra Shake nur nach Rücksprache mit Ärztin oder Apotheke.");
+  if(has(a,"bw","pr")) flags.push("Möchte vor allem einmal ausprobieren und plant eher keine Umstellung. Überleg dir, ob sie eine Testbox bekommt, oder sprich vorher kurz mit ihr.");
   if(has(a,"hk","du")) flags.push("Verliert nach eigener Angabe mehr Haare als früher. Pflege nicht als Mittel dagegen anbieten. Bei starkem oder plötzlichem Haarverlust ärztliche Abklärung empfehlen.");
   const ctx={excl,caution,risk:preg||meds};
   const first=scoreBox(a,bx.first,ctx);
@@ -666,7 +673,7 @@ function renderList(){
     ${!CAN_STORE?`<p class="hint">Speichern ist in diesem Browser nicht möglich, z. B. im privaten Modus.</p>`:
       STORE.length?`<label class="pickall" for="pickall"><input type="checkbox" id="pickall" ${list.length&&list.every(e=>PICKED.has(e.k))?"checked":""}> Alle auswählen</label>
       ${list.length?"":`<p class="hint">${STATUS==="offen"?"Keine offenen Testerinnen. Alles erledigt!":STATUS==="fertig"?"Noch keine abgeschlossen. Hake eine Testerin mit ✓ ab, wenn alles erledigt ist.":"Keine Treffer."}</p>`}
-      <ul>${list.map(e=>`<li class="${isDone(e)?"is-done":""} ${e.lead?"lead-"+e.lead:""}"><input type="checkbox" class="pick" data-k="${esc(e.k)}" id="pick-${esc(e.k)}" aria-label="${esc(e.a.n||"Ohne Namen")} für Adressen auswählen" ${PICKED.has(e.k)?"checked":""}><button type="button" class="open ${ACTIVE===e.k?"active":""}" data-k="${esc(e.k)}"><b>${nameLines(e.a.n)}</b>${e.lead?`<em class="leadtag">${LEAD[e.lead]}</em>`:""}<span>${e.a.v===2&&e.a.q1&&BOXNAME[e.a.q1[0]]?esc(BOXNAME[e.a.q1[0]])+" · ":""}${isDone(e)&&e.doneAt?"fertig "+new Date(e.doneAt).toLocaleDateString("de-CH"):new Date(e.t).toLocaleDateString("de-CH")}${e.sel?` · ${e.sel.length+(e.custom||[]).filter(Boolean).length} Produkte`:""}${e.fb?` · Feedback ${e.fb.overall||"–"}/5`:""}${lastLogType(e)==="absage"?" · abgesagt":""}${e.paid?" · Porto ✓":(e.sel&&!isDone(e)?" · Porto offen":"")}</span></button><button type="button" class="tick ${isDone(e)?"on":""}" data-k="${esc(e.k)}" aria-label="${isDone(e)?"Wieder öffnen":"Als abgeschlossen markieren"}" title="${isDone(e)?"Wieder öffnen":"Abgeschlossen"}">✓</button><button type="button" class="del ${DEL_PENDING===e.k?"confirm":""}" data-k="${esc(e.k)}" aria-label="Auswertung löschen">${DEL_PENDING===e.k?"Wirklich?":"✕"}</button></li>`).join("")}</ul>`
+      <ul>${list.map(e=>`<li class="${isDone(e)?"is-done":""} ${e.lead?"lead-"+e.lead:""}"><input type="checkbox" class="pick" data-k="${esc(e.k)}" id="pick-${esc(e.k)}" aria-label="${esc(e.a.n||"Ohne Namen")} für Adressen auswählen" ${PICKED.has(e.k)?"checked":""}><button type="button" class="open ${ACTIVE===e.k?"active":""}" data-k="${esc(e.k)}"><b>${nameLines(e.a.n)}</b>${e.lead?`<em class="leadtag">${LEAD[e.lead]}</em>`:""}<span>${e.a.v===2&&e.a.q1&&BOXNAME[e.a.q1[0]]?esc(BOXNAME[e.a.q1[0]])+" · ":""}${isDone(e)&&e.doneAt?"fertig "+new Date(e.doneAt).toLocaleDateString("de-CH"):new Date(e.t).toLocaleDateString("de-CH")}${e.sel?` · ${e.sel.length+(e.custom||[]).filter(Boolean).length} Produkte`:""}${e.fb?` · Feedback ${e.fb.overall||"–"}/5`:""}${lastLogType(e)==="absage"?" · abgesagt":""}${e.a.bw&&e.a.bw[0]==="pr"?" · nur ausprobieren":""}${e.paid?" · Porto ✓":(e.sel&&!isDone(e)?" · Porto offen":"")}</span></button><button type="button" class="tick ${isDone(e)?"on":""}" data-k="${esc(e.k)}" aria-label="${isDone(e)?"Wieder öffnen":"Als abgeschlossen markieren"}" title="${isDone(e)?"Wieder öffnen":"Abgeschlossen"}">✓</button><button type="button" class="del ${DEL_PENDING===e.k?"confirm":""}" data-k="${esc(e.k)}" aria-label="Auswertung löschen">${DEL_PENDING===e.k?"Wirklich?":"✕"}</button></li>`).join("")}</ul>`
       :`<p class="hint">Noch nichts gespeichert. Jede Auswertung landet automatisch hier.</p>`}
     ${PICKED.size?`<div class="addrbar"><b>${PICKED.size} ausgewählt</b>
       <button type="button" class="primary" id="addrCopy">Adressen kopieren</button>
@@ -706,7 +713,7 @@ function sheet(a,idx){
   idx=idx||0; SHEETS[idx]=a; const ENT=entryFor(a);
   const r=evaluate(a);
   const boxLabel=b=>[...b].map(c=>BOXNAME[c]||c).join(" + ");
-  const focus=`<span class="chip">${esc(boxLabel(r.bx.first))}</span>`+(r.bx.second?`<span class="chip">später: ${esc(boxLabel(r.bx.second))}</span>`:"")+(r.talk.length?`<span class="chip">interessiert an: ${esc(r.talk.join(", "))}</span>`:"");
+  const focus=`<span class="chip">${esc(boxLabel(r.bx.first))}</span>`+(r.bx.second?`<span class="chip">später: ${esc(boxLabel(r.bx.second))}</span>`:"")+(r.talk.length?`<span class="chip">interessiert an: ${esc(r.talk.join(", "))}</span>`:"")+(a.bw&&a.bw[0]?`<span class="chip chip-bw-${esc(a.bw[0])}">${esc({ak:"sucht aktiv neue Produkte",of:"offen für Umstellung",pr:"will nur ausprobieren"}[a.bw[0]]||"")}</span>`:"");
   const warn=r.flags.length?`<span class="chip warn">${r.flags.length} Hinweis${r.flags.length>1?"e":""}</span>`:"";
   const ans=Object.keys(QFULL).filter(k=>(a[k]||[]).length).map((k,n)=>`<dt>${n+1}. ${esc(QFULL[k])}</dt><dd>${esc(a[k].map(v=>optText(k,v)).join("; "))}</dd>`).join("");
   return `<article class="sheet">
