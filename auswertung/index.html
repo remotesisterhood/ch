@@ -179,6 +179,12 @@ dt{color:var(--muted)} dd{margin:0;min-width:0}
 .chip-pt-ja{background:var(--aloe-soft);color:var(--aloe)}
 .chip-pt-nein,.chip-pt-fr{background:var(--lead-or-soft);color:var(--lead-or)}
 .chip-bw-pr{background:var(--lead-or-soft);color:var(--lead-or)}
+.keyqa{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px}
+.kq{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface)}
+.kq dt{font-size:.8rem;color:var(--muted);margin:0 0 2px}
+.kq dd{margin:0;font-weight:700}
+.kq-bw-pr,.kq-pt-nein,.kq-pt-fr{border-color:var(--lead-or);background:var(--lead-or-soft)}
+.kq-bw-ak,.kq-bw-of,.kq-pt-ja{border-color:var(--aloe);background:var(--aloe-soft)}
 .paidbox{display:flex;align-items:center;gap:10px;padding:8px 12px;border:2px dashed var(--lead-or);border-radius:10px;cursor:pointer;align-self:flex-start;background:var(--surface)}
 .paidbox input{accent-color:var(--aloe);width:20px;height:20px;flex:none}
 .paidbox.is-paid{border:2px solid var(--aloe);background:var(--aloe-soft)}
@@ -729,6 +735,7 @@ function sheet(a,idx){
     <div class="addr">${a.addr?`<span class="small">Lieferadresse</span><strong>${esc(a.n||"")}</strong><span>${esc(a.addr).replace(/,\s*/,"<br>")}</span>`:`<span class="small">Keine Adresse übermittelt. Bitte per WhatsApp nachfragen.</span>`}</div>
     ${a.wish?`<div class="wish"><span class="small">Ihre Wünsche / ihr Kommentar</span><p>${esc(a.wish)}</p></div>`:""}
     <div class="chips">${focus}${warn}${ENT&&ENT.fb?`<span class="chip">Feedback ${ENT.fb.overall||"–"}/5</span>`:""}</div>
+    ${["bw","pt"].some(k=>(a[k]||[]).length)?`<dl class="keyqa">${["bw","pt"].filter(k=>(a[k]||[]).length).map(k=>`<div class="kq kq-${esc(k)}-${esc(a[k][0])}"><dt>${esc(QFULL[k])}</dt><dd>${esc(a[k].map(v=>optText(k,v)).join("; "))}</dd></div>`).join("")}</dl>`:""}
     ${ENT?`<div class="leadbar noprint" data-k="${esc(ENT.k)}" role="group" aria-label="Kaufstatus"><span class="small">Status:</span><button type="button" class="leadbtn lb-interesse" data-lead="interesse" aria-pressed="${ENT.lead==="interesse"}">Hat Interesse</button><button type="button" class="leadbtn lb-bestellt" data-lead="bestellt" aria-pressed="${ENT.lead==="bestellt"}">Bestellt / möchte bestellen</button></div>
     <label class="paidbox noprint ${ENT.paid?"is-paid":""}" data-k="${esc(ENT.k)}" for="paid-${esc(ENT.k)}"><input type="checkbox" class="paid-in" id="paid-${esc(ENT.k)}" ${ENT.paid?"checked":""}><span><strong>Testbox-Porto CHF 7.– bezahlt</strong> <span class="small paidtxt">${ENT.paid?(ENT.paidAt?"bezahlt am "+new Date(ENT.paidAt).toLocaleDateString("de-CH"):"bezahlt"):"noch offen"}</span></span></label>`:""}
     ${ENT&&ENT.fb?feedbackHtml(ENT.fb):""}
