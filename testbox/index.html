@@ -164,11 +164,11 @@ const Q = [
   opts:[["no","Unkompliziert"],["tr","Trocken, spannt nach dem Duschen"],["ra","Raue Stellen, z. B. an Ellbogen, Knien oder Füssen"],["ha","Raue oder rissige Hände"],["li","Trockene Lippen"],["ju","Empfindlich, juckt schnell"],["un","Unreinheiten an Rücken oder Dekolleté"]]},
 
  /* --- Für alle --- */
- {id:"q4",short:"Hauterkrankung",block:"A",type:"single",title:"Hast du eine ärztlich festgestellte Hauterkrankung, auch an der Kopfhaut?",hint:"Damit ich nur Produkte auswähle, die zu dir passen.",
+ {id:"q4",short:"Hauterkrankung",block:"A",type:"single",title:a=>(a.q1||[])[0]==="H"?"Hast du eine ärztlich festgestellte Erkrankung der Kopfhaut?":"Hast du eine ärztlich festgestellte Hauterkrankung?",onlyFor:{H:["no","nd","ps","an","ka"]},hint:"Damit ich nur Produkte auswähle, die zu dir passen.",
   opts:[["no","Nein"],["nd","Neurodermitis oder Ekzem"],["ps","Schuppenflechte (Psoriasis)"],["rs","Rosazea"],["ak","Akne in ärztlicher Behandlung"],["an","Eine andere"],["ka","Möchte ich nicht angeben"]]},
  {id:"q6",short:"Alter",block:"A",type:"single",title:"Wie alt bist du?",
   opts:[["a","18–29"],["b","30–39"],["c","40–49"],["d","50 oder älter"]]},
- {id:"q8",short:"Besonderheiten",block:"A",type:"multi",title:"Trifft etwas davon auf dich zu?",hint:"Wichtig, damit ich sicher auswähle. Mehrere Antworten möglich.",
+ {id:"q8",short:"Besonderheiten",hideOpts:["gl"],block:"A",type:"multi",title:"Trifft etwas davon auf dich zu?",hint:"Wichtig, damit ich sicher auswähle. Mehrere Antworten möglich.",
   opts:[["sw","Ich bin schwanger oder stille"],["me","Ich nehme regelmässig Medikamente"],["bi","Allergie gegen Bienenprodukte (Honig, Propolis, Bienenwachs)"],["gl","Allergie oder Unverträglichkeit: Soja oder Gluten (Weizen, Gerste)"],["al","Allergie gegen Aloe Vera"],["ni","Nichts davon"]]},
  {id:"q9",short:"Pflegezeit",block:"A",type:"single",title:"Wie viel Zeit nimmst du dir für deine Pflege?",
   opts:[["1","So wenig wie möglich, 2 Minuten"],["2","5 bis 10 Minuten am Tag"],["3","Ich liebe ausgiebige Pflegerituale"]]},
@@ -235,7 +235,8 @@ function render(){
   } else {
     const t = q.type==="multi"?"checkbox":"radio";
     const cur = A[q.id]||[];
-    h += `<div class="opts" role="group">` + q.opts.map(([v,l])=>
+    const box=(A.q1||[])[0]; const shown=q.opts.filter(([v])=>!(q.hideOpts||[]).includes(v)&&!(q.onlyFor&&q.onlyFor[box]&&!q.onlyFor[box].includes(v)));
+    h += `<div class="opts" role="group">` + shown.map(([v,l])=>
       `<label class="opt" for="${q.id}-${v}"><input type="${t}" name="${q.id}" id="${q.id}-${v}" value="${v}" ${cur.includes(v)?"checked":""}><span>${esc(l)}</span></label>`).join("") + `</div>`;
   }
   h += `<p class="err" id="err" hidden></p><div class="nav">

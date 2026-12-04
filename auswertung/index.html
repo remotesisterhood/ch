@@ -336,11 +336,11 @@ const Q = [
   opts:[["no","Unkompliziert"],["tr","Trocken, spannt nach dem Duschen"],["ra","Raue Stellen, z. B. an Ellbogen, Knien oder Füssen"],["ha","Raue oder rissige Hände"],["li","Trockene Lippen"],["ju","Empfindlich, juckt schnell"],["un","Unreinheiten an Rücken oder Dekolleté"]]},
 
  /* --- Für alle --- */
- {id:"q4",short:"Hauterkrankung",block:"A",type:"single",title:"Hast du eine ärztlich festgestellte Hauterkrankung, auch an der Kopfhaut?",hint:"Damit ich nur Produkte auswähle, die zu dir passen.",
+ {id:"q4",short:"Hauterkrankung",block:"A",type:"single",title:a=>(a.q1||[])[0]==="H"?"Hast du eine ärztlich festgestellte Erkrankung der Kopfhaut?":"Hast du eine ärztlich festgestellte Hauterkrankung?",onlyFor:{H:["no","nd","ps","an","ka"]},hint:"Damit ich nur Produkte auswähle, die zu dir passen.",
   opts:[["no","Nein"],["nd","Neurodermitis oder Ekzem"],["ps","Schuppenflechte (Psoriasis)"],["rs","Rosazea"],["ak","Akne in ärztlicher Behandlung"],["an","Eine andere"],["ka","Möchte ich nicht angeben"]]},
  {id:"q6",short:"Alter",block:"A",type:"single",title:"Wie alt bist du?",
   opts:[["a","18–29"],["b","30–39"],["c","40–49"],["d","50 oder älter"]]},
- {id:"q8",short:"Besonderheiten",block:"A",type:"multi",title:"Trifft etwas davon auf dich zu?",hint:"Wichtig, damit ich sicher auswähle. Mehrere Antworten möglich.",
+ {id:"q8",short:"Besonderheiten",hideOpts:["gl"],block:"A",type:"multi",title:"Trifft etwas davon auf dich zu?",hint:"Wichtig, damit ich sicher auswähle. Mehrere Antworten möglich.",
   opts:[["sw","Ich bin schwanger oder stille"],["me","Ich nehme regelmässig Medikamente"],["bi","Allergie gegen Bienenprodukte (Honig, Propolis, Bienenwachs)"],["gl","Allergie oder Unverträglichkeit: Soja oder Gluten (Weizen, Gerste)"],["al","Allergie gegen Aloe Vera"],["ni","Nichts davon"]]},
  {id:"q9",short:"Pflegezeit",block:"A",type:"single",title:"Wie viel Zeit nimmst du dir für deine Pflege?",
   opts:[["1","So wenig wie möglich, 2 Minuten"],["2","5 bis 10 Minuten am Tag"],["3","Ich liebe ausgiebige Pflegerituale"]]},
@@ -364,7 +364,7 @@ const LEGACY = {
 const QD = {}; Q.forEach(q=>QD[q.id]=q);
 const OPTS = {}, L = {}, LBL = {}, QFULL = {}, QL = {};
 Q.forEach(q=>{ OPTS[q.id]=q.opts.slice(); LBL[q.short.toLowerCase()]=q.id; QL[q.id]=q.short;
-  QFULL[q.id]=typeof q.title==="function"?"Möchtest du später auch die andere Box testen?":q.title; });
+  QFULL[q.id]=typeof q.title==="function"?q.title({}):q.title; });
 Object.entries(LEGACY).forEach(([k,v])=>{ OPTS[k]=OPTS[k].concat(v.opts); if(v.short) LBL[v.short.toLowerCase()]=k; });
 Object.keys(OPTS).forEach(k=>{ L[k]={}; OPTS[k].forEach(([c,t])=>{ if(!(c in L[k])) L[k][c]=t; }); });
 /* Kurze Bezeichnungen für Chips und Hinweise */
