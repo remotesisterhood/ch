@@ -75,7 +75,13 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .fine{font-size:.78rem;color:var(--muted);text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .boxpic{margin:18px 0 0;display:flex;flex-direction:column;gap:8px}
-.boxpic img{width:100%;max-width:520px;height:auto;border-radius:16px;display:block;box-shadow:0 8px 24px rgba(0,0,0,.10)}
+.gallery{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;max-width:520px;border-radius:16px}
+.gallery::-webkit-scrollbar{display:none}
+.gallery img{flex:0 0 100%;width:100%;aspect-ratio:9/8;object-fit:cover;height:auto;border-radius:16px;display:block;scroll-snap-align:center;min-width:0}
+.gallery:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.galnav{display:flex;align-items:center;justify-content:space-between;max-width:520px}
+.galbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.4rem;line-height:1;cursor:pointer}
+.galdots{display:flex;gap:6px}.galdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.galdots i.on{background:var(--aloe)}
 .boxpic figcaption{font-size:.88rem;color:var(--muted)}
 </style>
 </head>
@@ -87,8 +93,13 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
     <h1>Welche Testbox passt zu dir?</h1>
     <p class="lead">Wähle deine Testbox: Haare oder Gesicht und Haut. Danach stelle ich dir mit ein paar Fragen deine persönliche Forever-Testbox zusammen und melde mich per WhatsApp bei dir.</p>
     <figure class="boxpic" id="boxpic">
-      <img src="testbox.jpg" width="900" height="983" alt="Eine gepackte Testbox: kleine Döschen mit Shampoo, Conditioner, Liquid Soap, Gelly, Eye Cream und weiteren Aloe-Produkten in Holzwolle, dazu ein Begleitbrief und Sabines Visitenkarte">
-      <figcaption>So sieht eine Testbox aus. Die Produkte darin stelle ich für dich ganz persönlich zusammen.</figcaption>
+      <div class="gallery" id="gallery" tabindex="0" aria-label="Fotos von Testboxen, zum Blättern wischen">
+        <img src="testbox.jpg" width="900" height="983" alt="Eine gepackte Testbox: kleine Döschen mit Shampoo, Conditioner, Liquid Soap, Gelly, Eye Cream und weiteren Aloe-Produkten in Holzwolle, dazu ein Begleitbrief und Sabines Visitenkarte">
+        <img src="testbox-2.jpg" width="900" height="708" loading="lazy" alt="Eine Testbox mit Body Lotion, Liquid Soap, Body Wash, Shampoo, Conditioner, Cooling Lotion, Lippenpflege und Ölen in kleinen Fläschchen und Döschen">
+        <img src="testbox-3.jpg" width="900" height="816" loading="lazy" alt="Eine Testbox mit First Spray, Body Lotion, Shampoo, Liquid Soap, Propolis Creme, Body Wash, Conditioner, Gelly und Aloe Lips">
+      </div>
+      <div class="galnav"><button type="button" class="galbtn" data-d="-1" aria-label="Vorheriges Foto">‹</button><span class="galdots" aria-hidden="true"><i class="on"></i><i></i><i></i></span><button type="button" class="galbtn" data-d="1" aria-label="Nächstes Foto">›</button></div>
+      <figcaption>So sehen Testboxen aus. Die Produkte darin stelle ich für dich ganz persönlich zusammen.</figcaption>
     </figure>
   </header>
 
@@ -192,6 +203,15 @@ const prog = document.getElementById("progress");
 
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 
+/* Fotogalerie der Testboxen */
+{ const g=document.getElementById("gallery");
+  if(g){ const imgs=[...g.querySelectorAll("img")], dots=[...document.querySelectorAll(".galdots i")];
+    const cur=()=>Math.round(g.scrollLeft/Math.max(1,g.clientWidth+12));
+    const go=i=>{ const n=(i+imgs.length)%imgs.length; g.scrollTo({left:n*(g.clientWidth+12),behavior:"smooth"}); };
+    document.querySelectorAll(".galbtn").forEach(b=>b.addEventListener("click",()=>go(cur()+(+b.dataset.d))));
+    g.addEventListener("keydown",e=>{ if(e.key==="ArrowRight"){e.preventDefault();go(cur()+1);} if(e.key==="ArrowLeft"){e.preventDefault();go(cur()-1);} });
+    g.addEventListener("scroll",()=>{ const c=Math.round(g.scrollLeft/(g.clientWidth+12)); dots.forEach((d,i)=>d.classList.toggle("on",i===c)); },{passive:true});
+  } }
 function render(){
   { const bp=document.getElementById("boxpic"); if(bp) bp.hidden=step!==0; }
   const VQ = V(), q = VQ[step];
