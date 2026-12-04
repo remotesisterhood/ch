@@ -264,8 +264,8 @@ function finish(){
   document.getElementById("stepLabel").textContent = "Fertig";
   [...prog.children].forEach(s=>s.classList.add("on"));
   form.className = "card done";
-  form.innerHTML = `<h2>Danke, ${esc(A.q10.n.split(" ")[0])}! Ein Schritt noch.</h2>
-    <p style="margin:0">Schick mir deine Antworten mit einem Klick. Ich stelle daraus deine persönliche Testbox zusammen und melde mich in den nächsten Tagen bei dir.</p>
+  form.innerHTML = `<h2>Danke, ${esc(A.q10.n.split(" ")[0])}! Jetzt ist alles bereit für deine Testphase. 🌿</h2>
+    <p style="margin:0">Schick mir deine Antworten noch mit einem Klick. Dann stelle ich dir deine persönliche Testbox zusammen, packe sie mit ganz viel Liebe und melde mich in den nächsten Tagen bei dir. Ich freue mich schon sehr darauf, von dir zu hören, wie dir die Produkte gefallen! 💚</p>
     <div class="send">
       <a href="${wa}" target="_blank" rel="noopener"><button type="button" class="primary">Per WhatsApp an Sabine senden</button></a>
       <button type="button" class="ghost" id="copy">Nachricht kopieren</button>
