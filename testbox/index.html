@@ -74,6 +74,9 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .note{font-size:.82rem;color:var(--muted)}
 .fine{font-size:.78rem;color:var(--muted);text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.boxpic{margin:18px 0 0;display:flex;flex-direction:column;gap:8px}
+.boxpic img{width:100%;max-width:520px;height:auto;border-radius:16px;display:block;box-shadow:0 8px 24px rgba(0,0,0,.10)}
+.boxpic figcaption{font-size:.88rem;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -83,6 +86,10 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
     <span class="kicker">Remote Sisterhood</span>
     <h1>Welche Testbox passt zu dir?</h1>
     <p class="lead">Wähle deine Testbox: Haare oder Gesicht und Haut. Danach stelle ich dir mit ein paar Fragen deine persönliche Forever-Testbox zusammen und melde mich per WhatsApp bei dir.</p>
+    <figure class="boxpic" id="boxpic">
+      <img src="testbox.jpg" width="900" height="983" alt="Eine gepackte Testbox: kleine Döschen mit Shampoo, Conditioner, Liquid Soap, Gelly, Eye Cream und weiteren Aloe-Produkten in Holzwolle, dazu ein Begleitbrief und Sabines Visitenkarte">
+      <figcaption>So sieht eine Testbox aus. Die Produkte darin stelle ich für dich ganz persönlich zusammen.</figcaption>
+    </figure>
   </header>
 
   <div class="progress" id="progress" aria-hidden="true"></div>
@@ -186,6 +193,7 @@ const prog = document.getElementById("progress");
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 
 function render(){
+  { const bp=document.getElementById("boxpic"); if(bp) bp.hidden=step!==0; }
   const VQ = V(), q = VQ[step];
   prog.style.gridTemplateColumns = `repeat(${VQ.length},1fr)`;
   prog.innerHTML = VQ.map((_,i)=>`<span class="${i<=step?"on":""}"></span>`).join("");
