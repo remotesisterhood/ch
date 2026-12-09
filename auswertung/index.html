@@ -1041,7 +1041,11 @@ async function printViaFile(idx){
     const dlc=await window.claude.use("downloads"); if(!dlc){ st.textContent="Drucken geht hier nicht. Bitte «Für Notion kopieren» nutzen."; return; }
     const css=[...document.querySelectorAll("style")].map(x=>x.textContent).join("\n");
     const sheets=idx!==undefined?[document.getElementById("fb-"+idx).closest(".sheet")]:[...document.querySelectorAll(".sheet")];
-    const body=sheets.map(sh=>{ const c=sh.cloneNode(true); c.querySelectorAll(".noprint,button,.row").forEach(n=>n.remove()); c.querySelectorAll(".noteswrap textarea").forEach(t=>t.remove()); c.querySelectorAll("textarea").forEach(t=>{ const d=document.createElement("div"); d.textContent=t.value; t.replaceWith(d); }); return c.outerHTML; }).join("");
+    const body=sheets.map(sh=>{ const c=sh.cloneNode(true);
+      /* Aktuelle Häkchen und Eingaben übernehmen: cloneNode kopiert nur den Ausgangszustand */
+      const oi=[...sh.querySelectorAll("input")], ci=[...c.querySelectorAll("input")];
+      oi.forEach((o,i)=>{ const n=ci[i]; if(!n) return; if(o.type==="checkbox"||o.type==="radio"){ if(o.checked) n.setAttribute("checked",""); else n.removeAttribute("checked"); } else n.setAttribute("value",o.value); });
+      c.querySelectorAll(".noprint,button,.row").forEach(n=>n.remove()); c.querySelectorAll(".noteswrap textarea").forEach(t=>t.remove()); c.querySelectorAll("textarea").forEach(t=>{ const d=document.createElement("div"); d.textContent=t.value; t.replaceWith(d); }); return c.outerHTML; }).join("");
     const name=(sheets.length===1?(sheets[0].querySelector("h2")||{}).textContent:"Testboxen")||"Packliste";
     const html=`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Packliste ${name.replace(/[<>&]/g,"")}</title><style>${css}</style></head><body class="print-file">${body}<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
     await dlc.save({filename:`Packliste_${name.replace(/[^\wäöüÄÖÜ-]+/g,"_").slice(0,40)}.html`,data:html});
