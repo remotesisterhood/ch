@@ -259,6 +259,7 @@ dt{color:var(--muted)} dd{margin:0;min-width:0}
 .fbdl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0;font-size:.92rem}
 .fbdl dt{color:var(--muted);font-size:.82rem}
 .fbdl dd{margin:0}
+.fbdl dd.storytxt{font-style:italic;user-select:all}
 @media (max-width:560px){.fbdl{grid-template-columns:1fr}.fbtab{font-size:.84rem}}
 .saved .del.confirm{color:var(--warn);background:var(--warn-soft)}
 .saved .hint{font-size:.78rem;color:var(--muted);margin:0}
@@ -800,7 +801,7 @@ function parseFeedback(block){
   const fb={t:Date.now(),name:g(/^\s*Name:\s*(.+)$/m),ref:g(/^\s*Ref:\s*([A-Za-z0-9_-]+)\s*$/m),
     overall:parseInt(g(/^\s*Gesamteindruck:\s*(\d)/m))||null,keep:g(/^\s*Möchte ich behalten:\s*(.+)$/m),
     fav:g(/^\s*Lieblingsprodukt:\s*(.+)$/m),comment:g(/^\s*Kommentar:\s*(.+)$/m),perk:g(/^\s*Testerinnen-Vorteil:\s*(.+)$/m),
-    next:g(/^\s*Zweite Box[^:]*:\s*(.+)$/m),nextBox:g(/^\s*Zweite Box \(([^)]+)\)/m),story:g(/^\s*Erfahrungsbericht:\s*(.+)$/m),prods:[],refs:[]};
+    next:g(/^\s*Zweite Box[^:]*:\s*(.+)$/m),nextBox:g(/^\s*Zweite Box \(([^)]+)\)/m),story:g(/^\s*Erfahrungsbericht:\s*(.+)$/m),storyText:g(/^\s*Mein Bericht:\s*(.+)$/m),voice:/^\s*Sprachnachricht:/m.test(block),prods:[],refs:[]};
   const pm=block.match(/(?:^|\n)\s*Produkte:\s*\n([\s\S]*?)(?=\n\s*\n|$)/);
   if(pm) pm[1].split(/\n/).forEach(l=>{const m=l.match(/^\s*-\s*(.+?)(\s*\(zusätzlich\))?:\s*(\d|–)(?:\s*von 5)?,\s*(.+)$/); if(m) fb.prods.push({n:m[1].trim(),extra:!!m[2],r:m[3]==="–"?null:+m[3],k:m[4].trim()});});
   const em=block.match(/(?:^|\n)\s*Empfehlungen:\s*\n([\s\S]*?)(?=\n\s*\n|\n\s*Ref:|$)/);
@@ -923,7 +924,8 @@ function feedbackHtml(fb){
       ${fb.comment?`<dt>Kommentar</dt><dd>${esc(fb.comment)}</dd>`:""}
       <dt>Testerinnen-Vorteil</dt><dd>${esc(fb.perk||"–")}</dd>
       ${fb.next?`<dt>Zweite Box${fb.nextBox?" ("+esc(fb.nextBox)+")":""}</dt><dd>${esc(fb.next)}</dd>`:""}
-      <dt>Erfahrungsbericht</dt><dd>${esc(fb.story||"–")}</dd>
+      <dt>Erfahrungsbericht</dt><dd>${esc(fb.story||"–")}${fb.voice?' <span class="small">· schickt eine Sprachnachricht</span>':""}</dd>
+      ${fb.storyText?`<dt>Ihr Bericht</dt><dd class="storytxt">«${esc(fb.storyText)}»</dd>`:""}
       <dt>Empfehlungen</dt><dd>${fb.refs.length?fb.refs.map(esc).join("<br>"):"keine"}</dd>
     </dl></div>`;
 }
@@ -931,7 +933,7 @@ function feedbackText(fb){
   if(!fb) return [];
   return [`### Feedback nach dem Test`,`Gesamteindruck: ${fb.overall||"–"} von 5`,...fb.prods.map(p=>`- ${p.n}${p.extra?" (zusätzlich)":""}: ${p.r?p.r+" von 5":"–"}, ${p.k}`),
     `Lieblingsprodukt: ${fb.fav||"–"}`,...(fb.comment?[`Kommentar: ${fb.comment}`]:[]),`Testerinnen-Vorteil: ${fb.perk||"–"}`,...(fb.next?[`Zweite Box: ${fb.next}`]:[]),
-    `Erfahrungsbericht: ${fb.story||"–"}`,`Empfehlungen: ${fb.refs.length?fb.refs.join("; "):"keine"}`,``];
+    `Erfahrungsbericht: ${fb.story||"–"}${fb.voice?" (schickt Sprachnachricht)":""}`,...(fb.storyText?[`Ihr Bericht: «${fb.storyText}»`]:[]),`Empfehlungen: ${fb.refs.length?fb.refs.join("; "):"keine"}`,``];
 }
 function renderPending(){
   const box=document.getElementById("pendingfb"); if(!box) return;

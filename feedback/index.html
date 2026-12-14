@@ -61,6 +61,12 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(1.7rem,5vw,2.3rem)
 .prod{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:10px}
 .prod:first-of-type{border-top:0;padding-top:0}
 .prod h3{margin:0;font-size:1.02rem}
+.storybox{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding:14px;border:1px solid var(--aloe);border-radius:12px;background:var(--aloe-soft)}
+.storybox[hidden]{display:none}
+.starters{display:flex;flex-wrap:wrap;gap:6px}
+.starter{font:inherit;font-size:.85rem;padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer;text-align:left}
+.starter:hover{border-color:var(--aloe)}
+.storybox textarea{font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%;min-height:90px;resize:vertical}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips label{padding:7px 12px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-size:.88rem}
 .chips input{position:absolute;opacity:0;pointer-events:none}
@@ -133,7 +139,7 @@ const preName = (params.get("n")||"").slice(0,40);
 const REF = (params.get("r")||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,40);
 const preProds = (params.get("p")||"").split(".").filter(id=>PRODUCTS[id]);
 const preCustom = (params.get("x")||"").split("|").map(t=>t.trim().slice(0,60)).filter(Boolean).slice(0,4);
-const S = { next:"", name:preName, prods:[...preProds, ...preCustom.map((_,i)=>"b"+i)], overall:"", rate:{}, keep:{}, fav:"", comment:"", perk:"", story:"", refs:[{},{},{}], extras:[], custom:["",""], noextra:false };
+const S = { next:"", name:preName, prods:[...preProds, ...preCustom.map((_,i)=>"b"+i)], overall:"", rate:{}, keep:{}, fav:"", comment:"", perk:"", story:"", storyText:"", voice:false, refs:[{},{},{}], extras:[], custom:["",""], noextra:false };
 /* Welche Box hat sie getestet? ?b=H oder ?b=K, sonst aus den Produkten erkannt */
 const HAIR_IDS=["shampoo","conditioner","hairoil"];
 const preBox=["H","K"].includes(params.get("b"))?params.get("b"):"";
@@ -199,8 +205,16 @@ const VIEW = {
     <p class="note">Lieber selbst weitergeben? Hier ist der Link zum Testbox-Quiz: <strong style="user-select:all">${QUIZ_URL}</strong></p>`,
   finish:()=>`<h2>Fast geschafft</h2>
     <div class="field"><label for="name">Dein Vorname</label><input id="name" autocomplete="given-name" value="${esc(S.name)}"></div>
-    <div class="opts">${[["ja","Du darfst mein Feedback mit meinem Vornamen als Erfahrungsbericht teilen"],["anonym","Gern teilen, aber ohne Namen"],["nein","Bitte nur für dich"]].map(([v,l])=>`<label class="opt" for="st-${v}"><input type="radio" name="story" id="st-${v}" value="${v}" ${S.story===v?"checked":""}><span>${l}</span></label>`).join("")}</div>`
+    <div class="opts">${[["ja","Du darfst mein Feedback mit meinem Vornamen als Erfahrungsbericht teilen"],["anonym","Gern teilen, aber ohne Namen"],["nein","Bitte nur für dich"]].map(([v,l])=>`<label class="opt" for="st-${v}"><input type="radio" name="story" id="st-${v}" value="${v}" ${S.story===v?"checked":""}><span>${l}</span></label>`).join("")}</div>
+    <div class="storybox" id="storybox" ${S.story==="ja"||S.story==="anonym"?"":"hidden"}>
+      <label for="storyText"><strong>Dein Erfahrungsbericht in 2–3 Sätzen</strong></label>
+      <p class="note" style="margin:0">Ganz in deinen Worten, so wie du es einer Freundin erzählen würdest. Tippe auf einen Satzanfang, wenn du einen Einstieg brauchst:</p>
+      <div class="starters">${STARTERS.map((t,i)=>`<button type="button" class="starter" data-i="${i}">${esc(t)} …</button>`).join("")}</div>
+      <textarea id="storyText" rows="4" maxlength="600" placeholder="z. B. Meine Haut fühlt sich seit dem Test …">${esc(S.storyText)}</textarea>
+      <label class="consent" for="voice"><input type="checkbox" id="voice" ${S.voice?"checked":""}> Ich erzähle es dir lieber per Sprachnachricht</label>
+    </div>`
 };
+const STARTERS=["Meine Haut fühlt sich jetzt","Mein Haar fühlt sich jetzt","Am meisten überrascht hat mich","Am liebsten verwende ich","Anderen Frauen würde ich sagen:"];
 
 function render(){
   const k = STEPS[step];
@@ -210,6 +224,9 @@ function render(){
     <button type="button" class="ghost" id="back" ${step===0?"disabled":""}>Zurück</button>
     <button type="submit" class="primary">${k==="finish"?"Feedback absenden":k==="refs"?"Weiter oder überspringen":"Weiter"}</button></div>`;
   form.onchange=null;
+  if(k==="finish"){ const sb=document.getElementById("storybox"), ta=document.getElementById("storyText");
+    form.onchange=(e=>{ if(e.target.name==="story") sb.hidden=!(e.target.value==="ja"||e.target.value==="anonym"); });
+    sb.querySelectorAll(".starter").forEach(b=>b.onclick=()=>{ const t=STARTERS[+b.dataset.i]; const cur=ta.value.trimEnd(); ta.value=(cur?cur+" ":"")+t+" "; ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); }); }
   if(k==="extra"){ const none=document.getElementById("ex-none");
     form.onchange=(e=>{ if(e.target===none&&none.checked){ form.querySelectorAll(".exin").forEach(x=>x.checked=false); [0,1].forEach(i=>document.getElementById("cu-"+i).value=""); } else if(e.target.classList&&e.target.classList.contains("exin")&&e.target.checked){ none.checked=false; } });
     [0,1].forEach(i=>document.getElementById("cu-"+i).addEventListener("input",e=>{ if(e.target.value.trim()) none.checked=false; })); }
@@ -242,7 +259,9 @@ function save(validate){
     if(validate && S.refs.some(r=>r.t && !r.ok)) return fail("Bitte gib eine Nummer nur an, wenn die Person Bescheid weiss, und hake das Kästchen an. Sonst lass das Nummernfeld leer.");
   }
   if(k==="finish"){ S.name=document.getElementById("name").value.trim(); S.story=val("story");
-    if(validate&&!S.name) return fail("Bitte gib deinen Vornamen an."); if(validate&&!S.story) return fail("Bitte wähle eine Antwort."); }
+    if(validate&&!S.name) return fail("Bitte gib deinen Vornamen an."); if(validate&&!S.story) return fail("Bitte wähle eine Antwort.");
+    S.storyText=document.getElementById("storyText").value.replace(/\s+/g," ").trim(); S.voice=document.getElementById("voice").checked;
+    if(validate&&(S.story==="ja"||S.story==="anonym")&&S.storyText.length<15&&!S.voice) return fail("Schreib mir ein paar Sätze zu deinem Erfahrungsbericht oder hake an, dass du lieber eine Sprachnachricht schickst."); }
   return true;
 }
 
@@ -264,6 +283,7 @@ function finish(){
     `Zweite Box (${otherBox()}): ${({ja:"Ja, sehr gerne",spaeter:"Vielleicht später",nein:"Nein, danke"})[S.next]||"keine Angabe"}`,
     ...(S.next==="ja"||S.next==="spaeter"?[`Fragebogen-Link für die zweite Box: ${QUIZ_BOX_URL()}`]:[]),
     `Erfahrungsbericht: ${storyL[S.story]}`,
+    ...((S.story==="ja"||S.story==="anonym")?[S.storyText?`Mein Bericht: ${S.storyText}`:null, S.voice?`Sprachnachricht: Ich schicke dir meinen Bericht noch als Sprachnachricht`:null]:[]),
     refs.length?`\nEmpfehlungen:\n${refs.join("\n")}`:`Empfehlungen: keine`,
     REF?`\nRef: ${REF}`:null
   ].filter(l=>l!==null).join("\n");
