@@ -43,7 +43,7 @@ a{color:var(--rose)}
 <div>
 <div class="kicker">Von der roten zur weissen Frau</div>
 <h1>The Woman Within<br>Despacho-Zeremonie</h1>
-<p class="lead">Ein Abend im Kreis von Frauen. Wir halten inne und legen gemeinsam ein Mandala, gewebt aus Dank, Wünschen und all dem, was gehen darf – und übergeben es dem Feuer.</p>
+<p class="lead">Ein Abend im Kreis von Frauen. Wir halten inne und legen gemeinsam ein Mandala, gewebt aus Dank, Wünschen und all dem, was gehen darf – und übergeben es, wenn es sich stimmig anfühlt, dem Feuer oder dem Wasser.</p>
 <a class="cta" href="#dabei">Erzähl mir mehr …</a>
 </div>
 <svg class="moon" viewBox="-260 -260 520 520" role="img" aria-label="Vollmond in einem Mandala">
@@ -82,7 +82,7 @@ a{color:var(--rose)}
 <ol class="steps">
 <li><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="#9fbab0"/><path d="M22 30c-5-4-7-8-4-11 2-2 4-1 4 1 0-2 2-3 4-1 3 3 1 7-4 11z" fill="#e19a8c"/></svg><div><h3>Ankommen</h3><p>Wir öffnen den Kreis, kommen im Atem an und setzen jede für sich eine Intention.</p></div></li>
 <li><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="#9fbab0"/><g fill="#9fbab0"><circle cx="22" cy="14" r="3"/><circle cx="14" cy="24" r="3"/><circle cx="30" cy="24" r="3"/><circle cx="22" cy="30" r="3"/></g><circle cx="22" cy="22" r="2.5" fill="#e19a8c"/></svg><div><h3>Das Mandala legen</h3><p>Blüte für Blüte, Samen für Samen geben wir hinein, was gehen darf, wofür wir danken und was wir willkommen heissen.</p></div></li>
-<li><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="#9fbab0"/><path d="M22 33c-6 0-9-4-8-9 1-4 4-6 4-10 3 2 4 5 4 7 1-2 2-3 4-4 0 3 3 5 3 9 0 4-3 7-7 7z" fill="#e19a8c"/></svg><div><h3>Übergeben</h3><p>Wir vertrauen das Mandala dem Feuer, der Erde oder dem Wasser an – und lassen es wirken.</p></div></li>
+<li><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="#9fbab0"/><path d="M22 33c-6 0-9-4-8-9 1-4 4-6 4-10 3 2 4 5 4 7 1-2 2-3 4-4 0 3 3 5 3 9 0 4-3 7-7 7z" fill="#e19a8c"/></svg><div><h3>Übergeben</h3><p>Gleich nach dem Abend oder ein paar Tage später vertraust du das Mandala dem Feuer oder dem Wasser an – und lässt es wirken.</p></div></li>
 </ol>
 </div>
 </section>
@@ -94,17 +94,77 @@ a{color:var(--rose)}
 .card .big{font-family:'Cormorant Garamond',serif;font-size:30px;line-height:1.1}
 .card p{color:var(--soft);font-size:16px;margin-top:8px}
 .note{margin-top:18px;color:var(--sage);font-size:15px}
+.card p.price{color:var(--rose);font-weight:700;margin-top:14px}
 @media(max-width:820px){.when .grid{grid-template-columns:1fr}}
 </style>
 <section class="when">
 <div class="wrap">
 <h2>Jeden Monat zu Vollmond</h2>
 <div class="grid">
-<div class="card"><div class="big">Freitag, 22. Januar 2027</div><p>Der nächste Kreis. Uhrzeit folgt.</p></div>
-<div class="card"><div class="big">Vor Ort</div><p>In der Region Basel / Basel-Land. Der genaue Ort wird noch bekannt gegeben.</p></div>
-<div class="card"><div class="big">Online</div><p>Von zu Hause aus, wo immer du gerade bist – mit allem, was du zum Bereitlegen brauchst.</p></div>
+<div class="card"><div class="big">Freitag, 22. Januar 2027</div><p>Der nächste Kreis, um 19:30 Uhr. Der Abend dauert etwa 1,5 bis 2 Stunden.</p></div>
+<div class="card"><div class="big">Vor Ort</div><p>In der Region Basel / Basel-Land. Der genaue Ort wird noch bekannt gegeben.</p><p class="price">Energieausgleich 49</p></div>
+<div class="card"><div class="big">Online</div><p>Über Google Meet, von zu Hause aus, wo immer du gerade bist – mit allem, was du zum Bereitlegen brauchst.</p><p class="price">Energieausgleich 29</p></div>
 </div>
 <p class="note">Keine feste Gruppe: Du kannst einmal kommen oder immer wieder – anknüpfen, wo du noch Bedarf spürst, oder ganz Neues verwandeln.</p>
+</div>
+</section>
+
+<style>
+.flow{background:var(--deep);padding:64px 0}
+.flow ol{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:s}
+.flow li{counter-increment:s;border-top:2px solid var(--line);padding-top:14px}
+.flow li::before{content:counter(s);font-family:'Cormorant Garamond',serif;font-size:40px;line-height:1;color:var(--rose);display:block;margin-bottom:8px}
+.flow li p{color:var(--soft);font-size:16px}
+@media(max-width:820px){.flow ol{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:480px){.flow ol{grid-template-columns:1fr}}
+</style>
+<section class="flow">
+<div class="wrap">
+<h2>So geht es nach deiner Anmeldung weiter</h2>
+<ol>
+<li><p>Du trägst dich unten ein und schickst mir deine WhatsApp-Nachricht.</p></li>
+<li><p>Ich melde mich persönlich bei dir und beantworte deine Fragen.</p></li>
+<li><p>Nach deinem Energieausgleich bekommst du Zugang zu deinem persönlichen Bereich – mit Materialliste und Fragebogen zur Einstimmung.</p></li>
+<li><p>Am Morgen des Kreises schicke ich dir per WhatsApp den Link (online) bzw. alle Infos zum Ort.</p></li>
+</ol>
+</div>
+</section>
+
+<style>
+.me{background:var(--night);padding:64px 0}
+.me .wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px;align-items:center}
+.photo{width:220px;height:220px;border-radius:50%;overflow:hidden;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center}
+.photo img{width:100%;height:100%;object-fit:cover}
+.me p{color:var(--soft);margin-top:14px}
+@media(max-width:720px){.me .wrap{grid-template-columns:1fr;justify-items:center;text-align:center}.photo{width:180px;height:180px}}
+</style>
+<section class="me">
+<div class="wrap">
+<div class="photo"><img src="sabine.jpg" alt="Sabine Kaya" width="220" height="220" loading="lazy"></div>
+<div>
+<h2>Ich bin Sabine</h2>
+<p>Ich halte diesen Kreis für Frauen auf ihrem Weg von der roten zur weissen Frau. In meiner schamanischen Ausbildung habe ich gelernt, Kreise zu halten, Räume zu öffnen und die Energie zu halten. Zurzeit vertiefe ich das in meiner Ausbildung zur Frauenkreishüterin.</p>
+<p>Du musst nichts mitbringen ausser dir selbst: Ich führe dich durch jeden Schritt.</p>
+</div>
+</div>
+</section>
+
+<style>
+.faq{background:var(--deep);padding:64px 0}
+.faq .wrap{max-width:820px}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;list-style:none;padding:18px 36px 18px 0;position:relative;font-family:'Cormorant Garamond',serif;font-size:24px;line-height:1.25}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:4px;top:14px;font-size:30px;color:var(--rose)}
+.faq details[open] summary::after{content:"–"}
+.faq summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.faq details p{color:var(--soft);padding:0 0 18px;font-size:16px}
+.faq .list{margin-top:24px;border-top:1px solid var(--line)}
+</style>
+<section class="faq">
+<div class="wrap">
+<h2>Gut zu wissen</h2>
+<div class="list" id="faq"></div>
 </div>
 </section>
 
@@ -184,6 +244,14 @@ footer p{color:var(--sage);font-size:15px;margin-top:8px}
 {
 const P=document.getElementById('petals');
 P.innerHTML=Array.from({length:12},(_,i)=>`<ellipse cx="0" cy="-196" rx="14" ry="38" transform="rotate(${i*30})"/>`).join('');
+const FAQ=[
+['Brauche ich Erfahrung mit Ritualen?','Nein. Ich erkläre dir alles von Anfang an, Schritt für Schritt. Du kannst einfach ankommen.'],
+['Muss ich in den Wechseljahren sein?','Nein. Du kannst auch mitten in der Perimenopause stehen. Der Kreis lebt von der Energie dieses Übergangs – darum richtet er sich an Frauen, die ihn spüren, schon gehen oder hinter sich haben.'],
+['Wie lange dauert der Abend?','Etwa 1,5 bis höchstens 2 Stunden – je nachdem, wie viele Fragen auftauchen und wie viel ihr teilen möchtet.'],
+['Wie funktioniert die Teilnahme online?','Wir treffen uns über Google Meet. Den Link schicke ich dir am Morgen des Kreises per WhatsApp. Die Materialliste bekommst du vorher, damit du alles bereitlegen kannst.'],
+['Was passiert mit dem Mandala nach dem Abend?','Du übergibst es dem Feuer oder dem Wasser – im Garten, an einer öffentlichen Feuerstelle oder in der Natur. Das muss nicht sofort sein: Du kannst dein Despacho noch eine Weile bei dir behalten, damit meditieren und es übergeben, wenn es sich stimmig anfühlt. Darum verwenden wir nur Materialien, die der Natur zurückgegeben werden können, also kein Plastik. Wähle für das Feuer einen sicheren Platz.'],
+['Kann ich mehrmals teilnehmen?','Ja, sehr gerne. Jeder Vollmond-Kreis steht für sich, und du kannst jedes Mal mit einer neuen Intention kommen.']];
+document.getElementById('faq').innerHTML=FAQ.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('');
 const NR='41768163836', $=id=>document.getElementById(id);
 const v=n=>(document.querySelector(`input[name="${n}"]:checked`)||{}).value||'';
 const text=()=>{
