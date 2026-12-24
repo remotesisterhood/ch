@@ -52,8 +52,8 @@ a{color:var(--rose)}
 <rect x="-150" y="-150" width="300" height="300" transform="rotate(45)"/><rect x="-150" y="-150" width="300" height="300"/>
 <g id="petals"></g>
 </g>
-<circle r="118" fill="#e9f0ec"/>
-<circle cx="-38" cy="-30" r="17" fill="#d3e2dc"/><circle cx="34" cy="40" r="24" fill="#d3e2dc"/><circle cx="44" cy="-42" r="10" fill="#d3e2dc"/>
+<defs><clipPath id="mc"><circle r="128"/></clipPath></defs>
+<image href="mond.jpg" x="-131" y="-131" width="262" height="262" clip-path="url(#mc)"/>
 <circle r="132" fill="none" stroke="#e19a8c" stroke-width="1" opacity=".6"/>
 </svg>
 </div>
@@ -106,6 +106,7 @@ a{color:var(--rose)}
 .when{background:var(--night);padding:64px 0}
 .when .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
 .card{background:var(--panel);border-radius:18px;padding:24px}
+.card .lbl{color:var(--sage);font-size:15px;margin-bottom:4px}
 .card .big{font-family:'Cormorant Garamond',serif;font-size:30px;line-height:1.1}
 .card p{color:var(--soft);font-size:16px;margin-top:8px}
 .note{margin-top:18px;color:var(--sage);font-size:15px}
@@ -116,7 +117,7 @@ a{color:var(--rose)}
 <div class="wrap">
 <h2>Jeden Monat zu Vollmond</h2>
 <div class="grid">
-<div class="card"><div class="big">Freitag, 22. Januar 2027</div><p>Der nächste Kreis, um 19:30 Uhr. Der Abend dauert etwa 1,5 bis 2 Stunden.</p></div>
+<div class="card"><div class="lbl">Nächster Kreis am:</div><div class="big">Freitag, 22. Januar 2027</div><p>Um 19:30 Uhr. Der Abend dauert etwa 1,5 bis 2 Stunden.</p></div>
 <div class="card"><div class="big">Vor Ort</div><p>In der Region Basel / Basel-Land. Der genaue Ort wird noch bekannt gegeben.</p><p class="price">Energieausgleich 49</p></div>
 <div class="card"><div class="big">Online</div><p>Über Google Meet, von zu Hause aus, wo immer du gerade bist – mit allem, was du zum Bereitlegen brauchst.</p><p class="price">Energieausgleich 29</p></div>
 </div>
